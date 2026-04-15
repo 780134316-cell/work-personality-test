@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工作人格测试 - 你是什么类型的打工人？</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .progress {
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+        
+        .question {
+            display: none;
+        }
+        
+        .question.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .question-text {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+        
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .option {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 15px;
+            color: #444;
+        }
+        
+        .option:hover {
+            background: #e9ecef;
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+        
+        .start-screen, .result-screen {
+            text-align: center;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .result-type {
+            font-size: 32px;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        
+        .result-title {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .result-desc {
+            font-size: 16px;
+            color: #555;
+            line-height: 1.8;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+        
+        .result-tags {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        
+        .tag {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+        
+        .emoji {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 开始页面 -->
+        <div class="start-screen" id="startScreen">
+            <div class="emoji">💼</div>
+            <h1>工作人格测试</h1>
+            <p class="subtitle">测测你是什么类型的打工人<br>25题 · 8种人格 · 3分钟</p>
+            <button class="btn" onclick="startTest()">开始测试</button>
+        </div>
+
+        <!-- 测试页面 -->
+        <div class="test-screen hidden" id="testScreen">
+            <div class="progress">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div id="questionsContainer"></div>
+        </div>
+
+        <!-- 结果页面 -->
+        <div class="result-screen hidden" id="resultScreen">
+            <div id="resultContent"></div>
+            <button class="btn" onclick="restartTest()">再测一次</button>
+        </div>
+    </div>
+
+    <script>
+        // 25道题目
+        const questions = [
+            {
+                text: "周一早上闹钟响了，你的第一反应是？",
+                options: [
+                    { text: "弹射起床，新的一周冲鸭！", type: "A" },
+                    { text: "再睡5分钟...再睡5分钟...", type: "B" },
+                    { text: "请假理由想好了吗", type: "C" },
+                    { text: "已经在想周末怎么过了", type: "D" }
+                ]
+            },
+            {
+                text: "老板在群里@你，你会？",
+                options: [
+                    { text: "秒回收到，立刻执行", type: "A" },
+                    { text: "等5分钟再回，显得我很忙", type: "E" },
+                    { text: "假装没看见，晚点再说", type: "B" },
+                    { text: "先截图发朋友圈吐槽", type: "F" }
+                ]
+            },
+            {
+                text: "你的工位长什么样？",
+                options: [
+                    { text: "整洁如样板间，文件分类齐全", type: "G" },
+                    { text: "乱中有序，我能找到就行", type: "D" },
+                    { text: "像被轰炸过，但灵感爆棚", type: "H" },
+                    { text: "极简主义，随时能跑路", type: "C" }
+                ]
+            },
+            {
+                text: "下班时间到，但工作没做完，你会？",
+                options: [
+                    { text: "加班做完，今日事今日毕", type: "A" },
+                    { text: "明天再说，准时打卡走人", type: "B" },
+                    { text: "带回家做，边躺边做", type: "E" },
+                    { text: "先吃饭，吃完再说", type: "D" }
+                ]
+            },
+            {
+                text: "开会时你通常？",
+                options: [
+                    { text: "认真记录，积极发言", type: "A" },
+                    { text: "表面点头，内心神游", type: "B" },
+                    { text: "偷偷玩手机", type: "C" },
+                    { text: "画小人，写打油诗", type: "H" }
+                ]
+            },
+            {
+                text: "同事找你帮忙，你会？",
+                options: [
+                    { text: "义不容辞，乐于助人", type: "G" },
+                    { text: "看心情，看关系", type: "E" },
+                    { text: "先问有没有好处", type: "F" },
+                    { text: "假装很忙，婉拒", type: "C" }
+                ]
+            },
+            {
+                text: "你的电脑桌面是？",
+                options: [
+                    { text: "默认壁纸，整齐排列", type: "G" },
+                    { text: "励志壁纸，鸡血满满", type: "A" },
+                    { text: "爱豆照片，心情美丽", type: "D" },
+                    { text: "满屏文件，找不到鼠标", type: "H" }
+                ]
+            },
+            {
+                text: "收到年终奖消息，你？",
+                options: [
+                    { text: "立刻计算怎么理财", type: "G" },
+                    { text: "购物车已经准备好了", type: "D" },
+                    { text: "先发个朋友圈", type: "F" },
+                    { text: "思考要不要跳槽", type: "C" }
+                ]
+            },
+            {
+                text: "午休时间你通常？",
+                options: [
+                    { text: "继续工作，卷死同事", type: "A" },
+                    { text: "准时睡觉，雷打不动", type: "B" },
+                    { text: "刷剧打游戏", type: "D" },
+                    { text: "出去散步摸鱼", type: "C" }
+                ]
+            },
+            {
+                text: "遇到难搞的客户，你会？",
+                options: [
+                    { text: "耐心沟通，直到解决", type: "G" },
+                    { text: "表面笑嘻嘻，心里mmp", type: "E" },
+                    { text: "推给领导，我不行", type: "B" },
+                    { text: "写小作文吐槽", type: "F" }
+                ]
+            },
+            {
+                text: "你的微信工作群？",
+                options: [
+                    { text: "置顶+免打扰，精准把控", type: "G" },
+                    { text: "消息999+，懒得看", type: "B" },
+                    { text: "只回表情包", type: "D" },
+                    { text: "退群边缘试探", type: "C" }
+                ]
+            },
+            {
+                text: "加班到深夜，你会发？",
+                options: [
+                    { text: "什么都不发，默默努力", type: "A" },
+                    { text: "深夜加班定位，仅领导可见", type: "E" },
+                    { text: "凌晨的月亮真美啊", type: "F" },
+                    { text: "直接睡觉，手机静音", type: "B" }
+                ]
+            },
+            {
+                text: "团建活动你的角色是？",
+                options: [
+                    { text: "组织者，忙前忙后", type: "G" },
+                    { text: "气氛组，负责搞笑", type: "H" },
+                    { text: "角落干饭人", type: "B" },
+                    { text: "请假专业户", type: "C" }
+                ]
+            },
+            {
+                text: "看到同事升职，你？",
+                options: [
+                    { text: "向他学习，努力追赶", type: "A" },
+                    { text: "酸了，但表面祝贺", type: "E" },
+                    { text: "关我屁事，继续摸鱼", type: "B" },
+                    { text: "更新简历，准备跳槽", type: "C" }
+                ]
+            },
+            {
+                text: "你的职业规划是？",
+                options: [
+                    { text: "三年主管，五年总监", type: "A" },
+                    { text: "混口饭吃，别问", type: "B" },
+                    { text: "副业搞起，早日自由", type: "D" },
+                    { text: "中彩票就辞职", type: "H" }
+                ]
+            },
+            {
+                text: "上班路上你在？",
+                options: [
+                    { text: "听播客，学习充电", type: "A" },
+                    { text: "补觉，能多睡一秒是一秒", type: "B" },
+                    { text: "刷短视频，哈哈笑", type: "D" },
+                    { text: "思考人生意义", type: "H" }
+                ]
+            },
+            {
+                text: "老板说要加班，你？",
+                options: [
+                    { text: "好的，我这就安排", type: "A" },
+                    { text: "请问有加班费吗", type: "G" },
+                    { text: "内心OS：加你个头", type: "E" },
+                    { text: "直接说有事要请假", type: "C" }
+                ]
+            },
+            {
+                text: "你的水杯长什么样？",
+                options: [
+                    { text: "保温杯泡枸杞，养生达人", type: "G" },
+                    { text: "星爸爸杯子，精致猪猪", type: "D" },
+                    { text: "一次性纸杯，随时跑路", type: "C" },
+                    { text: "没有水杯，蹭同事的", type: "B" }
+                ]
+            },
+            {
+                text: "工作出错被批评，你？",
+                options: [
+                    { text: "虚心接受，立刻改正", type: "A" },
+                    { text: "找借口，甩锅", type: "E" },
+                    { text: "左耳进右耳出", type: "B" },
+                    { text: "emo一整天", type: "H" }
+                ]
+            },
+            {
+                text: "周五下午5点，你？",
+                options: [
+                    { text: "规划下周工作", type: "A" },
+                    { text: "收拾东西，准备弹射", type: "D" },
+                    { text: "已经在路上了", type: "C" },
+                    { text: "约朋友今晚嗨", type: "F" }
+                ]
+            },
+            {
+                text: "你的请假理由是？",
+                options: [
+                    { text: "很少请假，除非真有事", type: "A" },
+                    { text: "家里有事（万能理由）", type: "E" },
+                    { text: "心情不好，需要休息", type: "H" },
+                    { text: "直接说想躺平", type: "B" }
+                ]
+            },
+            {
+                text: "看到这条消息，你在？",
+                options: [
+                    { text: "认真做题，了解自己", type: "A" },
+                    { text: "摸鱼打发时间", type: "B" },
+                    { text: "转发给同事一起玩", type: "F" },
+                    { text: "想快点知道结果", type: "D" }
+                ]
+            },
+            {
+                text: "理想的工作状态是？",
+                options: [
+                    { text: "升职加薪，走上巅峰", type: "A" },
+                    { text: "钱多事少离家近", type: "B" },
+                    { text: "自由职业，到处旅行", type: "D" },
+                    { text: "中彩票，不用工作", type: "H" }
+                ]
+            },
+            {
+                text: "下班后的你？",
+                options: [
+                    { text: "继续学习，自我提升", type: "A" },
+                    { text: "躺平刷剧", type: "B" },
+                    { text: "搞副业赚钱", type: "D" },
+                    { text: "社交喝酒", type: "F" }
+                ]
+            },
+            {
+                text: "最后，你觉得这个测试？",
+                options: [
+                    { text: "挺准的，期待结果", type: "G" },
+                    { text: "随便玩玩", type: "B" },
+                    { text: "题目设计得不错", type: "H" },
+                    { text: "快告诉我结果！", type: "D" }
+                ]
+            }
+        ];
+
+        // 8种人格类型
+        const personalities = {
+            A: {
+                emoji: "🚀",
+                type: "卷王之王",
+                title: "职场永动机",
+                desc: "你是天生的奋斗逼，凌晨2点还在回工作消息。老板眼中的模范员工，同事眼中的内卷源头。建议：偶尔也看看窗外的风景，人生不只有KPI。",
+                tags: ["工作狂", "自律达人", "老板最爱", "需要休息"]
+            },
+            B: {
+                emoji: "🛋️",
+                type: "摸鱼大师",
+                title: "职场隐身人",
+                desc: "你的存在就像办公室的空气——看不见但很重要（大概）。准点上下班，能躲则躲，能拖则拖。建议：适当表现一下，不然裁员名单第一个就是你。",
+                tags: ["准点下班", "隐身术", "躺平专业户", "生存大师"]
+            },
+            C: {
+                emoji: "🏃",
+                type: "跑路预备役",
+                title: "职场游牧民族",
+                desc: "你的工位永远像临时住所，随时准备提桶跑路。简历常年挂在招聘网站，一有风吹草动就更新。建议：要么安定下来，要么真的跑，别只是想想。",
+                tags: ["随时准备溜", "简历常新", "游牧民族", "机会主义者"]
+            },
+            D: {
+                emoji: "🌈",
+                type: "快乐打工人",
+                title: "职场小太阳",
+                desc: "你上班是为了更好的生活，而不是为了上班。工位布置得像家一样温馨，总能找到乐子。建议：别太佛系，该争取的还是要争取。",
+                tags: ["生活优先", "办公室装饰家", "开心果", "佛系青年"]
+            },
+            E: {
+                emoji: "🎭",
+                type: "双面间谍",
+                title: "职场影帝影后",
+                desc: "表面笑嘻嘻，心里mmp。演技精湛，能在老板面前装忙，在同事面前装傻。建议：演技太好容易累，偶尔也要做真实的自己。",
+                tags: ["演技派", "社交面具", "人精", "心累"]
+            },
+            F: {
+                emoji: "📱",
+                type: "社交牛逼症",
+                title: "职场交际花",
+                desc: "你是办公室的八卦中心、气氛担当，跟谁都能聊两句。朋友圈点赞之交遍布全公司。建议：社交之余也别忘了提升硬实力。",
+                tags: ["话痨", "人脉王", "八卦中心", "气氛组"]
+            },
+            G: {
+                emoji: "📊",
+                type: "靠谱老实人",
+                title: "职场定海神针",
+                desc: "交代给你的事永远放心，文件分类整齐， deadline 从不错过。办公室里的老母亲/老父亲角色。建议：别太老实，该拒绝时要学会说不。",
+                tags: ["靠谱", "细节控", "强迫症", "老黄牛"]
+            },
+            H: {
+                emoji: "🎨",
+                type: "脑洞艺术家",
+                title: "职场异类",
+                desc: "你的想法总是天马行空，工位像创意工作室。常规工作让你窒息，但创意任务让你发光。建议：找个能发挥创意的工作，别再折磨自己了。",
+                tags: ["创意无限", "脑洞清奇", "不拘一格", "艺术家"]
+            }
+        };
+
+        let currentQuestion = 0;
+        let scores = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, G: 0, H: 0 };
+
+        function startTest() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('testScreen').classList.remove('hidden');
+            renderQuestions();
+            showQuestion(0);
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = questions.map((q, index) => `
+                <div class="question ${index === 0 ? 'active' : ''}" data-index="${index}">
+                    <div class="question-text">${index + 1}. ${q.text}</div>
+                    <div class="options">
+                        ${q.options.map(opt => `
+                            <div class="option" onclick="selectOption('${opt.type}')">${opt.text}</div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showQuestion(index) {
+            document.querySelectorAll('.question').forEach(q => q.classList.remove('active'));
+            document.querySelector(`[data-index="${index}"]`).classList.add('active');
+            
+            const progress = ((index + 1) / questions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+
+        function selectOption(type) {
+            scores[type]++;
+            currentQuestion++;
+            
+            if (currentQuestion < questions.length) {
+                showQuestion(currentQuestion);
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('testScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            
+            // 找出得分最高的人格
+            let maxScore = 0;
+            let resultType = 'A';
+            for (let type in scores) {
+                if (scores[type] > maxScore) {
+                    maxScore = scores[type];
+                    resultType = type;
+                }
+            }
+            
+            const p = personalities[resultType];
+            document.getElementById('resultContent').innerHTML = `
+                <div class="emoji">${p.emoji}</div>
+                <div class="result-type">${p.type}</div>
+                <div class="result-title">${p.title}</div>
+                <div class="result-tags">
+                    ${p.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+                </div>
+                <div class="result-desc">${p.desc}</div>
+            `;
+        }
+
+        function restartTest() {
+            currentQuestion = 0;
+            scores = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, G: 0, H: 0 };
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
